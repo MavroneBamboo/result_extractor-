@@ -17,9 +17,14 @@ function Read-XmlPart($Zip,$Name) {
     try { [xml]$reader.ReadToEnd() } finally { $reader.Dispose() }
 }
 function New-Result($Name,$Id,$Class,$Results) {
-    if (!$Name -or !$Id -or !$Class -or !$Results.Count) {
-        throw 'Missing name, prison ID, class, or prelim results.'
-    }
+    if ([string]::IsNullOrWhiteSpace($Name) -and [string]::IsNullOrWhiteSpace($Id)) { return }
+    $missing = @(
+        if ([string]::IsNullOrWhiteSpace($Name)) { 'Name' }
+        if ([string]::IsNullOrWhiteSpace($Id)) { 'Prison No. (student ID)' }
+        if ([string]::IsNullOrWhiteSpace($Class)) { 'Class' }
+        if (!$Results.Count) { 'Prelim results' }
+    )
+    if ($missing.Count) { throw "Skipped report. Missing fields: $($missing -join ', ')." }
     [pscustomobject]@{ Name = $Name.Trim(); Id = $Id.Trim().ToUpperInvariant()
         Class = $Class.Trim().ToUpperInvariant() -replace '^NA[I|L]$','NA1'
         Results = $Results -join "`n" }
@@ -30,6 +35,7 @@ function Format-Subject($Subject,$Marks,$Grade) {
 function Read-WordReports($Path) {
     $zip = Open-ReadZip $Path
     try { $doc = Read-XmlPart $zip 'word/document.xml' } finally { $zip.Dispose() }
+    $foundTable = $false
     $name = $id = $class = ''
     foreach ($table in $doc.document.body.tbl) {
         $results = @()
@@ -54,10 +60,12 @@ function Read-WordReports($Path) {
             }
         }
         if ($isResults) {
+            $foundTable = $true
             try { New-Result $name $id $class $results }
             catch { Write-Warning "$([IO.Path]::GetFileName($Path)): $_" }
         }
     }
+    if (!$foundTable) { Write-Warning "$([IO.Path]::GetFileName($Path)): No prelim results table found." }
 }
 function Read-PdfReport($Page) {
     $lines = @($Page.Lines | ForEach-Object {
@@ -229,7 +237,6 @@ foreach ($inputFile in $InputPath) {
             if ($records.Contains($record.Id)) { Write-Warning "$($file.Name): duplicate ID. Kept the first report."; continue }
             $records.Add($record.Id,$record)
         }
-        if (!$extracted.Count) { Write-Warning "$($file.Name): no complete reports extracted." }
     } catch { Write-Warning "$inputFile : $_" }
 }
 if (!$records.Count) { throw 'No complete student results were found. No workbook was written.' }
