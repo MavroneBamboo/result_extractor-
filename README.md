@@ -1,8 +1,8 @@
 ﻿# Prelim results extractor
 
 Run **Run Extractor.cmd** on Windows. The extractor reads DOCX and PDF reports from
-`E:\Extract results` and writes `Prelim Results - Extracted.xlsx` in that folder.
-Keep `Prelim Results.xlsx` there as the template. The extractor uses its five
+the folder containing the launcher and writes `Prelim Results - Extracted.xlsx` in that folder.
+Keep `Prelim Results.xlsx` there or in its `Sample` subfolder. The extractor uses its five
 columns and writes one row per student. Prison No. is the student ID and is stored
 as text. Prelim results lists each subject, mark and grade on a separate line.
 

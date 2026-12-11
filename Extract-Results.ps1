@@ -1,6 +1,6 @@
 ﻿param(
     [string[]]$InputPath,
-    [string]$WorkingFolder = 'E:\Extract results',
+    [string]$WorkingFolder = $PSScriptRoot,
     [string]$OutputPath = 'Prelim Results - Extracted.xlsx'
 )
 $ErrorActionPreference = 'Stop'
@@ -179,7 +179,12 @@ function Write-Workbook($Path,$Records) {
     }
 }
 
-$template = (Get-Item -LiteralPath 'Prelim Results.xlsx').FullName
+$templateFile = Get-Item -LiteralPath 'Prelim Results.xlsx', 'Sample\Prelim Results.xlsx' -ErrorAction SilentlyContinue |
+    Select-Object -First 1
+if (!$templateFile) {
+    throw "Cannot find Prelim Results.xlsx in '$WorkingFolder' or its Sample folder."
+}
+$template = $templateFile.FullName
 $output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
 if ($output -eq $template) { throw 'Choose a different output path to preserve the Excel template.' }
 if ([IO.Path]::GetExtension($output) -ne '.xlsx') { throw 'Output path must end in .xlsx.' }
